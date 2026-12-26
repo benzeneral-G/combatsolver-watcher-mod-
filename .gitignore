@@ -1,0 +1,23 @@
+# Build output
+bin/
+obj/
+.godot/
+
+# Local game references / local paths
+refs/
+local.props
+.local/
+
+# Internal release workspace and backups
+releases/
+
+# IDE / OS / caches
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+.DS_Store
+Thumbs.db
+__pycache__/
+*.pyc

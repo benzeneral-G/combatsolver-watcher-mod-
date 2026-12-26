@@ -1,0 +1,25 @@
+{
+  "id": "CombatSolverWatcher",
+  "name": "CombatSolver 观者适配（补丁）",
+  "author": "Torch + Watcher adaptation",
+  "description": "过渡期补丁：与官方 CombatSolver 同时启用。观者局由内置内核接管，其他角色局交由官方 CombatSolver 处理；包含观者卡牌、姿态、真言、预见、许愿（金币）与勤学精进成长策略。",
+  "version": "1.1.1",
+  "has_pck": false,
+  "has_dll": true,
+  "affects_gameplay": false,
+  "min_game_version": "0.115.0",
+  "dependencies": [
+    {
+      "id": "Watcher",
+      "min_version": "0.10.22"
+    },
+    {
+      "id": "CombatSolver",
+      "min_version": "1.1.1"
+    },
+    {
+      "id": "STS2-RitsuLib",
+      "min_version": "0.6.16"
+    }
+  ]
+}
