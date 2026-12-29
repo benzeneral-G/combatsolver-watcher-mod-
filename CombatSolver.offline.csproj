@@ -10,7 +10,7 @@
     <EnableDynamicLoading>true</EnableDynamicLoading>
     <RootNamespace>CombatSolver</RootNamespace>
     <AssemblyName>CombatSolverWatcher</AssemblyName>
-    <Version>1.1.1</Version>
+    <Version>1.1.2</Version>
     <EnablePerformanceRecording Condition="'$(EnablePerformanceRecording)' == ''">false</EnablePerformanceRecording>
     <NoWarn>$(NoWarn);CS0436</NoWarn>
     <CopyModOnBuild>false</CopyModOnBuild>

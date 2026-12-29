@@ -41,7 +41,7 @@ Steam 创意工坊条目：<https://steamcommunity.com/sharedfiles/filedetails/?
 
 ### 手动安装
 
-从 GitHub Releases 下载 `CombatSolverWatcher-1.1.1.zip`，解压到：
+从 GitHub Releases 下载 `CombatSolverWatcher-1.1.2.zip`，解压到：
 
 ```text
 Slay the Spire 2/mods/CombatSolverWatcher/
