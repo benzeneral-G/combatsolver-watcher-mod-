@@ -575,13 +575,21 @@ internal static partial class HotRootBuilder
         if (otherCharPools.Count > 1)
             otherCharPools.Remove(player.Character.CardPool);
 
+        // Every live random card-generation path goes through CardFactory.GetDistinctForCombat,
+        // which first applies CardFactory.FilterForRun (CardModel.IsAllowedInRun) and then
+        // FilterForCombat. The hot pools previously only matched FilterForCombat, so a single
+        // run-filtered card changed the pool length and every later RNG consumer (Discovery,
+        // Bundle of Joy, Jack of All Trades, Foreign Influence, potions, ...) drifted.
+        IEnumerable<CardModel> RunAllowed(IEnumerable<CardModel> cards)
+            => CardFactory.FilterForRun(player.RunState, cards);
+
         HotCardDomain playerDomain = MapCardPoolToDomain(player.Character.CardPool);
         IEnumerable<CardModel>?[] perDomainCharCards = new IEnumerable<CardModel>?[15];
         foreach (CardPoolModel charPoolModel in player.UnlockState.CharacterCardPools)
         {
             HotCardDomain domain = MapCardPoolToDomain(charPoolModel);
             if (domain != HotCardDomain.None && domain != playerDomain)
-                perDomainCharCards[(int)domain] = charPoolModel.GetUnlockedCards(player.UnlockState, mpConstraint);
+                perDomainCharCards[(int)domain] = RunAllowed(charPoolModel.GetUnlockedCards(player.UnlockState, mpConstraint));
         }
         EnsureMissingVanillaCharacterDomainPool(perDomainCharCards, playerDomain, HotCardDomain.Ironclad, ModelDb.CardPool<IroncladCardPool>(), player.UnlockState, mpConstraint);
         EnsureMissingVanillaCharacterDomainPool(perDomainCharCards, playerDomain, HotCardDomain.Silent, ModelDb.CardPool<SilentCardPool>(), player.UnlockState, mpConstraint);
@@ -591,12 +599,12 @@ internal static partial class HotRootBuilder
         EnsureMissingVanillaCharacterDomainPool(perDomainCharCards, playerDomain, HotCardDomain.Fool, ModelDb.CardPool<FoolCardPool>(), player.UnlockState, mpConstraint);
 
         FrozenGenerationPools pools = ctx.PreRegisterPoolsAndTokens(
-            unlockedCharCards: player.Character.CardPool.GetUnlockedCards(player.UnlockState, mpConstraint),
-            unlockedColorlessCards: ModelDb.CardPool<ColorlessCardPool>().GetUnlockedCards(player.UnlockState, mpConstraint),
-            unlockedCurseCards: ModelDb.CardPool<CurseCardPool>().GetUnlockedCards(player.UnlockState, mpConstraint),
-            unlockedStatusCards: ModelDb.CardPool<StatusCardPool>().GetUnlockedCards(player.UnlockState, mpConstraint),
-            unlockedTokenCards: ModelDb.CardPool<TokenCardPool>().GetUnlockedCards(player.UnlockState, mpConstraint),
-            otherCharCards: otherCharPools.SelectMany(p => p.GetUnlockedCards(player.UnlockState, mpConstraint)),
+            unlockedCharCards: RunAllowed(player.Character.CardPool.GetUnlockedCards(player.UnlockState, mpConstraint)),
+            unlockedColorlessCards: RunAllowed(ModelDb.CardPool<ColorlessCardPool>().GetUnlockedCards(player.UnlockState, mpConstraint)),
+            unlockedCurseCards: RunAllowed(ModelDb.CardPool<CurseCardPool>().GetUnlockedCards(player.UnlockState, mpConstraint)),
+            unlockedStatusCards: RunAllowed(ModelDb.CardPool<StatusCardPool>().GetUnlockedCards(player.UnlockState, mpConstraint)),
+            unlockedTokenCards: RunAllowed(ModelDb.CardPool<TokenCardPool>().GetUnlockedCards(player.UnlockState, mpConstraint)),
+            otherCharCards: RunAllowed(otherCharPools.SelectMany(p => p.GetUnlockedCards(player.UnlockState, mpConstraint))),
             tarotCards: TarotCards.All.Where(card => card.IsAllowedInRun(state.RunState)),
             unlockedPotions: PotionFactory.GetPotionOptions(player),
             playerDomain: playerDomain,
@@ -3431,11 +3439,13 @@ internal static partial class HotRootBuilder
             bool hasRenewablePotionShapedRock)
         {
             // Watcher option cards (Wish choices) and generated cards (Insight, Smite, ...) live
-            // outside the unlocked character/token pools. Register the whole Watcher assembly so
-            // GetCardDefId never returns 0 for a card the engine can generate or choose.
-            foreach (CardModel card in ModelDb.AllCards)
+            // outside the card pools, so ModelDb.AllCards (pools + character cards) does not contain
+            // them. ModelDb.All is the complete content dictionary; register every Watcher CardModel
+            // from it so GetCardDefId never returns 0 for a card the engine can generate or choose.
+            foreach (AbstractModel model in ModelDb.All)
             {
-                if (card.GetType().Namespace?.StartsWith("WatcherMod", StringComparison.Ordinal) == true)
+                if (model is CardModel card
+                    && card.GetType().Namespace?.StartsWith("WatcherMod", StringComparison.Ordinal) == true)
                     EnsureCanonicalCardDef(card);
             }
 

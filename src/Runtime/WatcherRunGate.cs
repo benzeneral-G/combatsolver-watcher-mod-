@@ -22,12 +22,20 @@ internal static class WatcherRunGate
     {
         if (run is null)
             return false;
+        // 单人局优先读取 run 自己的玩家，避免上一局/旧 LocalContext 仍指向观者，
+        // 导致切到其他角色后本 Mod 继续接管。
+        if (run.Players.Count == 1)
+            return string.Equals(run.Players[0].Character.Id.Entry, WatcherCharacterId, StringComparison.Ordinal);
         MegaCrit.Sts2.Core.Entities.Players.Player? me = LocalContext.GetMe(run);
-        if (me is not null)
-            return string.Equals(me.Character.Id.Entry, WatcherCharacterId, StringComparison.Ordinal);
-        // 跑局启动早期 LocalContext 可能尚未绑定；单人局直接看唯一玩家，避免漏判。
-        return run.Players.Count == 1
-            && string.Equals(run.Players[0].Character.Id.Entry, WatcherCharacterId, StringComparison.Ordinal);
+        return me is not null
+            && string.Equals(me.Character.Id.Entry, WatcherCharacterId, StringComparison.Ordinal);
+    }
+
+    internal static void RefreshCurrent()
+    {
+        RunManager? manager = RunManager.Instance;
+        if (manager is not null)
+            Refresh(manager.State);
     }
 
     /// <summary>

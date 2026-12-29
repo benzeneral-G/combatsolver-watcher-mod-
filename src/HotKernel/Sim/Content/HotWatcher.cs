@@ -582,7 +582,12 @@ internal static class HotWatcher
             case HotCustomCardId.WatcherWallop:
                 Attack(ref s, ref cold, rules, scratch, card, cardDefId, targetEnemySlot, def.GetDamage(card.UpgradeLevel, card.Var0Delta), 1);
                 if (!scratch.NeedsChoice && HotCombatEngine.t_lastAttackUnblockedDamage > 0)
-                    GainPlayedBlock(ref s, ref cold, rules, scratch, card, cardDefId, HotCombatEngine.t_lastAttackUnblockedDamage);
+                {
+                    // WatcherWallop.OnPlay calls GainBlock with ValueProp.Unpowered | Move:
+                    // no Dexterity, but it remains a card block (Paels' Legion / Vambrace can double it).
+                    GainPlayedBlock(ref s, ref cold, rules, scratch, card, cardDefId,
+                        HotCombatEngine.t_lastAttackUnblockedDamage, isUnpowered: true);
+                }
                 break;
 
             case HotCustomCardId.WatcherTalkToTheHand:
@@ -895,14 +900,29 @@ internal static class HotWatcher
 
             case HotCustomCardId.WatcherForeignInfluence:
             {
-                Span<ushort> pool = stackalloc ushort[HotLimits.MaxStackAllocElements];
+                // The live pool can exceed HotLimits.MaxStackAllocElements (176 attacks in the
+                // current Watcher mod). Sizing by the actual source pool avoids silently
+                // truncating the candidate list before the common RNG shuffle.
+                ushort[] otherPool = rules.OtherCharacterCardPool;
+                Span<ushort> pool = otherPool.Length <= 512
+                    ? stackalloc ushort[otherPool.Length]
+                    : new ushort[otherPool.Length];
                 int count = 0;
-                for (int i = 0; i < rules.CombatCharacterAttackPool.Length && count < pool.Length; i++)
-                    pool[count++] = rules.CombatCharacterAttackPool[i];
-                for (int i = 0; i < rules.OtherCharacterCardPool.Length && count < pool.Length; i++)
+                // WatcherForeignInfluence.OnPlay builds its candidate pool from
+                // owner.UnlockState.CharacterCardPools minus the owner's own pool (removed only
+                // when more than one character pool exists), then keeps Attacks. The root builder
+                // already encoded that exact set and ordering in OtherCharacterCardPool; do NOT
+                // append the current character's CombatCharacterAttackPool (that changes the RNG
+                // shuffle and makes the generated options disagree with the live game).
+                for (int i = 0; i < otherPool.Length && count < pool.Length; i++)
                 {
                     ushort id = rules.OtherCharacterCardPool[i];
-                    if (id < rules.Cards.Length && rules.Cards[id].Type == CardType.Attack)
+                    if (id >= rules.Cards.Length)
+                        continue;
+                    HotCardDef candidate = rules.Cards[id];
+                    // WatcherForeignInfluence.OnPlay: Type == Attack && Rarity != Token.
+                    // The live Where excludes Token even though FilterForCombat does not.
+                    if (candidate.Type == CardType.Attack && candidate.Rarity != CardRarity.Token)
                         pool[count++] = id;
                 }
                 if (count == 0)
@@ -950,7 +970,16 @@ internal static class HotWatcher
                 if (sel.Kind != HotChoiceKind.GeneratedCard || sel.CardDefId == 0 || sel.CardDefId >= rules.Cards.Length)
                     break;
                 HotCardDef chosenDef = rules.Cards[sel.CardDefId];
-                int value = chosenDef.GetMagic(card.UpgradeLevel);
+                // Option token cards carry only base MagicNumber. The real Wish card applies its
+                // upgraded values by choosing these options (Strength 3/4, Plated Armor 6/8,
+                // Gold 25/30), so do not read the option card's non-upgraded MagicNumber.
+                int value = chosenDef.CardId switch
+                {
+                    HotCustomCardId.WatcherWishAlmighty => card.UpgradeLevel > 0 ? 4 : 3,
+                    HotCustomCardId.WatcherWishLiveForever => card.UpgradeLevel > 0 ? 8 : 6,
+                    HotCustomCardId.WatcherWishFameAndFortune => card.UpgradeLevel > 0 ? 30 : 25,
+                    _ => chosenDef.GetMagic(card.UpgradeLevel),
+                };
                 if (chosenDef.CardId == HotCustomCardId.WatcherWishAlmighty)
                 {
                     HotCombatEngine.ApplyPowerById(ref s, ref cold, rules, scratch, 0, 0, HotPowerId.StrengthPower, value, isCardSource: true);
@@ -1004,13 +1033,14 @@ internal static class HotWatcher
         HotExecScratch scratch,
         HotCard card,
         ushort cardDefId,
-        int baseBlock)
+        int baseBlock,
+        bool isUnpowered = false)
     {
         int playIdx = HotCombatEngine.FindCardIndexByUid(in s, HotPileKind.Play, card.CardUid);
         HotCombatEngine.GainBlockInternal(
             ref s, ref cold, rules, scratch,
             targetSlot: 0, baseAmount: baseBlock, isCardBlock: true,
-            cardIdx: playIdx, cardDefId: cardDefId);
+            cardIdx: playIdx, cardDefId: cardDefId, isUnpowered: isUnpowered);
     }
 
     internal static Stance CurrentStance(in CombatHotState s, HotRules rules)

@@ -3437,7 +3437,17 @@ internal static partial class HotCombatEngine
             or HotCustomCardId.Skewer
             or HotCustomCardId.Tempest
             or HotCustomCardId.Volley
-            or HotCustomCardId.Whirlwind;
+            or HotCustomCardId.Whirlwind
+            // Watcher cards whose constructor cost is -1 are X-cost for the live
+            // CardEnergyCost (Canonical becomes 0, CostsX true). The hot catalog then
+            // stores BaseCost = 0, so Jackpot's zero-cost filter must recognize them
+            // through this table; otherwise it wrongly treats e.g. Collect as a
+            // zero-cost card and shifts every later CombatCardGeneration draw.
+            or HotCustomCardId.WatcherCollect
+            or HotCustomCardId.WatcherConjureBlade
+            or HotCustomCardId.WatcherDeusExMachina
+            or HotCustomCardId.WatcherHymnV2
+            or HotCustomCardId.WatcherRevelation_P;
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static bool IsStarCostXCard(HotCustomCardId cardId)

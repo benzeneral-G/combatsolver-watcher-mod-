@@ -175,6 +175,7 @@ public static class Entry
 
     private static void OnTurnStarted(CombatState state)
     {
+        WatcherRunGate.Refresh(state.RunState);
         if (!Enabled
             || state.CurrentSide != CombatSide.Player
             || NGame.Instance == null

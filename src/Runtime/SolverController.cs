@@ -2418,6 +2418,14 @@ internal static partial class SolverController
     public static void MonitorCombatPresence()
     {
         AssertMainThread();
+        // 角色切换不保证每次都会触发 RunStarted/CombatStarting；每帧按当前跑局复核一次。
+        WatcherRunGate.RefreshCurrent();
+        if (!WatcherRunGate.Active || !Entry.Enabled)
+        {
+            if (_combat.State != null || SolverOverlay.IsVisible)
+                Reset("runtime_inactive");
+            return;
+        }
         CombatState? current = CombatManager.Instance.DebugOnlyGetState();
         if (!CombatManager.Instance.IsInProgress || current == null)
         {

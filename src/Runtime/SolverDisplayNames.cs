@@ -90,7 +90,7 @@ internal sealed class SolverDisplayNames
             || !string.Equals(_pendingWarmupLanguage, language, StringComparison.Ordinal))
         {
             _pendingWarmupLanguage = language;
-            _pendingWarmupCards = ModelDb.AllCards.ToArray();
+            _pendingWarmupCards = ModelDb.All.OfType<CardModel>().ToArray();
             _pendingWarmupIndex = 0;
             _pendingWarmupCardNames = new Dictionary<string, CardTitle>(_pendingWarmupCards.Length, StringComparer.Ordinal);
         }
@@ -231,7 +231,10 @@ internal sealed class SolverDisplayNames
             else
             {
                 names = new(StringComparer.Ordinal);
-                foreach (CardModel canonical in ModelDb.AllCards)
+                // AllCards only covers card pools and character cards. Generated/choice
+                // Token cards (e.g. Watcher's Wish options) are registered in ModelDb.All
+                // but can be absent from AllCards, so they must be included here too.
+                foreach (CardModel canonical in ModelDb.All.OfType<CardModel>())
                     CaptureCanonicalTitle(names, canonical);
             }
             _canonicalCardNames = names;
@@ -257,9 +260,22 @@ internal sealed class SolverDisplayNames
 
     internal static void CaptureCanonicalTitle(Dictionary<string, CardTitle> names, CardModel card)
     {
-        Func<int, string>? custom = card is DingyDagger
-            ? DingyDaggerDisplayNames.Capture().Format : null;
-        names.TryAdd(card.Id.Entry, new CardTitle(card.Title, card.MaxUpgradeLevel, custom));
+        // Watcher's IntentProxy placeholder uses an unformatted {IntentTitle} selector in
+        // its title; it is not a plan card. Avoid letting its LocString formatting abort
+        // the display-name warmup. Other exotic/debug cards are skipped defensively too.
+        if (string.Equals(card.Id.Entry, "WATCHER_INTENT_PROXY", StringComparison.Ordinal))
+            return;
+        try
+        {
+            Func<int, string>? custom = card is DingyDagger
+                ? DingyDaggerDisplayNames.Capture().Format : null;
+            names.TryAdd(card.Id.Entry, new CardTitle(card.Title, card.MaxUpgradeLevel, custom));
+        }
+        catch (Exception)
+        {
+            // A debug/placeholder card with an invalid LocString must not block names
+            // for the rest of the cards.
+        }
     }
 
     internal static string LocalizedCardTitle(string id, int level, string original)
