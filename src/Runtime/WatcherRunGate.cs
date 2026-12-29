@@ -256,18 +256,9 @@ internal static class OfficialSolverBridge
         }
         if (assembly is null)
         {
-            try
-            {
-                assembly = Assembly.Load(new AssemblyName(OfficialAssemblyName));
-                _resolutionSource = "assembly_load";
-            }
-            catch
-            {
-                // 官方 Mod 未加载时由内嵌内核单独负责观者局；不要吞掉后面的正常流程。
-            }
-        }
-        if (assembly is null)
-        {
+            // Workshop compliance: do not load an assembly that is outside this submission.
+            // The official CombatSolver is a declared dependency and is expected to be
+            // already loaded by the ModManager; its own code remains untouched.
             LogMissingOnce("official CombatSolver assembly not loaded");
             return false;
         }

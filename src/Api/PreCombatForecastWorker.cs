@@ -185,12 +185,23 @@ internal static partial class PreCombatForecastWorker
         }
     }
 
-    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool CreateHardLinkW(
+    private static bool CreateHardLinkW(
         string fileName,
         string existingFileName,
-        nint securityAttributes);
+        nint securityAttributes)
+    {
+        // The pre-combat worker is disabled for Workshop compliance. Keep this helper
+        // managed-only in case build-time/test code still references it.
+        try
+        {
+            File.Copy(existingFileName, fileName, overwrite: true);
+            return true;
+        }
+        catch
+        {
+            return false;
+        }
+    }
 
     public static async Task<PreCombatForecastResult> RunAsync(
         PreCombatLiveStateSnapshot snapshot,
@@ -745,25 +756,8 @@ internal static partial class PreCombatForecastWorker
         string localRoot,
         string logPath)
     {
-        ProcessStartInfo start = new(executable)
-        {
-            WorkingDirectory = workingDirectory,
-            UseShellExecute = false,
-            CreateNoWindow = true,
-        };
-        start.ArgumentList.Add("--headless");
-        start.ArgumentList.Add("--disable-vsync");
-        start.ArgumentList.Add("--max-fps");
-        start.ArgumentList.Add("0");
-        start.ArgumentList.Add("--force-steam=off");
-        start.ArgumentList.Add("--log-file");
-        start.ArgumentList.Add(logPath);
-        start.Environment["APPDATA"] = roamingRoot;
-        start.Environment["LOCALAPPDATA"] = localRoot;
-        start.Environment["COMBATSOLVER_HEADLESS"] = "1";
-        start.Environment["COMBATSOLVER_PRECOMBAT_WORKER"] = "1";
-        return Process.Start(start)
-            ?? throw new InvalidOperationException("The isolated game process did not start.");
+        throw new PlatformNotSupportedException(
+            "The pre-combat worker is disabled for Workshop compliance.");
     }
 
     private static async Task<UnattendedTestResult> WaitForResultAsync(

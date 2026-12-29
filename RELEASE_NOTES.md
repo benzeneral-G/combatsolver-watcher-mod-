@@ -1,8 +1,15 @@
-# CombatSolver 观者适配（补丁）1.1.2
+# CombatSolver 观者适配（补丁）1.1.3
 
-本版本修复了 1.1.1 发布后收到的一批观者局问题，仍作为官方 **CombatSolver 1.1.1** 的过渡适配补丁使用。
+本版本在 1.1.2 的修复基础上，按创意工坊上架要求移除了不兼容的功能，仍作为官方 **CombatSolver 1.1.1** 的过渡适配补丁使用。
 
-## 修复内容
+## 合规调整
+
+- 移除了**预战预测**功能：不再启动独立的无头游戏进程，也不再对外提供战前模拟 API。
+- 移除了系统托盘完成通知的 Windows 原生调用。
+- 不再在运行时加载提交物之外的程序集；继续使用已启用的官方 CombatSolver 作为依赖。
+- 以上调整不影响战斗中的路线求解，也不影响观者的预见、许愿、姿态等卡牌机制。
+
+## 修复内容（包含 1.1.2）
 
 - **修复「当头棒喝」的格挡与战损预测偏差**：其格挡不再错误受到敏捷加成，但仍会正确受到卡牌格挡加成（如 Paels' Legion），与实机一致。
 - **修复「许愿」相关流程**：许愿的选项现在会正常参与规划并执行；力量、覆甲、金币的升级数值与实机一致，选项中文名不再显示原始 ID。
@@ -25,15 +32,22 @@
 
 ## 手动安装
 
-下载 `CombatSolverWatcher-1.1.2.zip`，解压到 `Slay the Spire 2/mods/CombatSolverWatcher/`。
+下载 `CombatSolverWatcher-1.1.3.zip`，解压到 `Slay the Spire 2/mods/CombatSolverWatcher/`。
 
 ---
 
-# CombatSolver Watcher Adapter 1.1.2
+# CombatSolver Watcher Adapter 1.1.3
 
-This release fixes a batch of Watcher-run issues found after 1.1.1. It remains a transitional adapter for the official **CombatSolver 1.1.1** mod.
+This release keeps the 1.1.2 fixes and removes features that are not permitted in a Workshop submission. It remains a transitional adapter for the official **CombatSolver 1.1.1** mod.
 
-## Fixes
+## Compliance changes
+
+- Removed the **pre-combat forecast** feature: it no longer launches a separate headless game process or exposes a pre-battle simulation API.
+- Removed the Windows native system-tray completion notification.
+- Removed runtime loading of assemblies outside this submission; the enabled official CombatSolver remains the declared dependency.
+- These changes do not affect in-combat route solving or Watcher's Scry, Wish, or stance mechanics.
+
+## Fixes (includes 1.1.2)
 
 - **Wallop block and damage forecasting**: Wallop's block no longer incorrectly benefits from Dexterity, while still receiving card-block bonuses (e.g. Paels' Legion), matching the live game.
 - **Wish**: Wish options now participate in planning and execute correctly; Strength, Plated Armor, and Gold values match the live game, and option names no longer fall back to raw IDs.
@@ -56,4 +70,4 @@ This release fixes a batch of Watcher-run issues found after 1.1.1. It remains a
 
 ## Manual installation
 
-Download `CombatSolverWatcher-1.1.2.zip` and extract it to `Slay the Spire 2/mods/CombatSolverWatcher/`.
+Download `CombatSolverWatcher-1.1.3.zip` and extract it to `Slay the Spire 2/mods/CombatSolverWatcher/`.

@@ -13,7 +13,9 @@ namespace CombatSolver.Api;
 /// Public, side-effect-checked entry point for forecasting a known encounter before entering combat.
 /// The combat is initialized and solved in a separately owned headless game process.
 /// </summary>
-public static class PreCombatForecastApi
+// Internal/disabled for Workshop compliance; external map mods must not rely on a
+// pre-combat worker that launches another process.
+internal static class PreCombatForecastApi
 {
     public const int ApiVersion = 6;
     public const int DefaultWorkerIdleTimeoutMilliseconds = 120_000;
@@ -23,9 +25,9 @@ public static class PreCombatForecastApi
     private static readonly ConcurrentDictionary<string, Task<PreCombatForecastResult>> Active = new();
     private static readonly ConcurrentDictionary<string, PreCombatForecastResult> Completed = new();
 
-    public static bool IsAvailable => OperatingSystem.IsWindows()
-                                      && Entry.Enabled
-                                      && !Entry.IsPreCombatWorker;
+    // Disabled for Workshop compliance: the pre-combat worker launches an external
+    // game process, which is not allowed in a Workshop submission.
+    public static bool IsAvailable => false;
 
     /// <summary>Returns an opaque token suitable for caller-side caching while the run remains unchanged.</summary>
     public static string CaptureLiveStateToken(RunState run) => PreCombatLiveStateSnapshot.CaptureToken(run);

@@ -1,5 +1,5 @@
 CombatSolver 观者适配（补丁）— 过渡版
-版本：1.1.2（适配官方 CombatSolver 1.1.1）
+版本：1.1.3（适配官方 CombatSolver 1.1.1）
 
 安装位置：Slay the Spire 2\mods\CombatSolverWatcher\
 ModId：CombatSolverWatcher
